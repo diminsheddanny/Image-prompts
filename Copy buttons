@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="AI Prompts">
+<title>AI Image Prompt Library</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --card: #111118;
+    --card2: #16161f;
+    --accent: #c8a96e;
+    --accent2: #e8c98e;
+    --text: #e8e4dc;
+    --muted: #7a7870;
+    --border: #2a2a35;
+    --green: #5aad8a;
+    --radius: 16px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    padding: 0 0 80px;
+  }
+
+  /* Grain overlay */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 1000;
+    opacity: 0.4;
+  }
+
+  header {
+    padding: 48px 20px 32px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+
+  header::after {
+    content: '';
+    position: absolute;
+    bottom: 0; left: 50%;
+    transform: translateX(-50%);
+    width: 60%;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--accent), transparent);
+  }
+
+  .header-eyebrow {
+    font-size: 10px;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 12px;
+    font-weight: 500;
+  }
+
+  h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(28px, 6vw, 48px);
+    font-weight: 900;
+    line-height: 1.1;
+    background: linear-gradient(135deg, var(--accent2), var(--accent), #a07840);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 10px;
+  }
+
+  .subtitle {
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 300;
+    letter-spacing: 0.5px;
+  }
+
+  .section-label {
+    font-size: 9px;
+    letter-spacing: 5px;
+    text-transform: uppercase;
+    color: var(--accent);
+    font-weight: 500;
+    margin: 40px 20px 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .section-label::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  .grid {
+    padding: 0 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    transition: border-color 0.2s;
+    animation: fadeUp 0.5s both;
+  }
+
+  .card:hover { border-color: #3a3a48; }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(12px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .card:nth-child(1) { animation-delay: 0.05s; }
+  .card:nth-child(2) { animation-delay: 0.10s; }
+  .card:nth-child(3) { animation-delay: 0.15s; }
+  .card:nth-child(4) { animation-delay: 0.20s; }
+  .card:nth-child(5) { animation-delay: 0.25s; }
+
+  .card-visual {
+    background: var(--card2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 28px 20px;
+    border-bottom: 1px solid var(--border);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .card-visual::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse at 50% 0%, rgba(200,169,110,0.07), transparent 70%);
+  }
+
+  .card-visual svg {
+    position: relative;
+    z-index: 1;
+  }
+
+  .card-body { padding: 18px 18px 14px; }
+
+  .card-tag {
+    display: inline-block;
+    font-size: 9px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--accent);
+    font-weight: 500;
+    margin-bottom: 6px;
+  }
+
+  .card-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 17px;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 10px;
+    line-height: 1.3;
+  }
+
+  .prompt-text {
+    font-size: 12.5px;
+    line-height: 1.7;
+    color: #9a9690;
+    background: #0d0d14;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px;
+    margin-bottom: 12px;
+    white-space: pre-wrap;
+    word-break: break-word;
+    font-family: 'DM Sans', sans-serif;
+    max-height: 180px;
+    overflow-y: auto;
+  }
+
+  .prompt-text::-webkit-scrollbar { width: 4px; }
+  .prompt-text::-webkit-scrollbar-track { background: transparent; }
+  .prompt-text::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+  .copy-btn {
+    width: 100%;
+    background: linear-gradient(135deg, #1e1e28, #252530);
+    border: 1px solid #353545;
+    color: var(--accent);
+    padding: 11px 16px;
+    border-radius: 10px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    transition: all 0.2s;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .copy-btn:active { transform: scale(0.97); }
+
+  .copy-btn.copied {
+    background: linear-gradient(135deg, #0f2018, #122018);
+    border-color: var(--green);
+    color: var(--green);
+  }
+
+  .copy-icon { width: 14px; height: 14px; flex-shrink: 0; }
+
+  /* Bottom safe area for iOS */
+  .spacer { height: env(safe-area-inset-bottom, 20px); }
+
+  /* Divider accent */
+  .dot-divider {
+    text-align: center;
+    color: var(--border);
+    font-size: 18px;
+    letter-spacing: 8px;
+    padding: 4px 0;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-eyebrow">✦ Prompt Collection</div>
+  <h1>AI Image<br>Prompt Library</h1>
+  <p class="subtitle">Tap any card to copy the prompt instantly</p>
+</header>
+
+<!-- ══════════ SECTION 1 ══════════ -->
+<div class="section-label">Photorealistic Skin & Detail</div>
+<div class="grid">
+
+  <!-- Card 1: Natural Skin -->
+  <div class="card">
+    <div class="card-visual">
+      <svg width="180" height="90" viewBox="0 0 180 90" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <ellipse cx="90" cy="45" rx="36" ry="36" fill="#1a1a24" stroke="#2e2e40" stroke-width="1.5"/>
+        <ellipse cx="90" cy="38" rx="18" ry="20" fill="#c4a068" opacity="0.15"/>
+        <circle cx="90" cy="35" r="10" fill="#c4a068" opacity="0.2"/>
+        <!-- Skin pore dots -->
+        <circle cx="84" cy="33" r="0.8" fill="#c8a96e" opacity="0.7"/>
+        <circle cx="88" cy="30" r="0.6" fill="#c8a96e" opacity="0.5"/>
+        <circle cx="92" cy="32" r="0.9" fill="#c8a96e" opacity="0.6"/>
+        <circle cx="87" cy="36" r="0.7" fill="#c8a96e" opacity="0.5"/>
+        <circle cx="93" cy="37" r="0.8" fill="#c8a96e" opacity="0.7"/>
+        <circle cx="85" cy="39" r="0.6" fill="#c8a96e" opacity="0.4"/>
+        <!-- Hair strands -->
+        <path d="M72 20 Q80 8 90 10 Q100 8 108 20" stroke="#c8a96e" stroke-width="0.8" stroke-linecap="round" fill="none" opacity="0.5"/>
+        <path d="M74 18 Q82 6 90 8 Q98 6 106 18" stroke="#c8a96e" stroke-width="0.6" stroke-linecap="round" fill="none" opacity="0.3"/>
+        <path d="M76 17 Q83 7 90 9 Q97 7 104 17" stroke="#c8a96e" stroke-width="0.5" stroke-linecap="round" fill="none" opacity="0.25"/>
+        <!-- Magnify circle -->
+        <circle cx="115" cy="30" r="14" fill="#0d0d14" stroke="#c8a96e" stroke-width="1.2" opacity="0.9"/>
+        <circle cx="112" cy="28" r="1.2" fill="#c8a96e" opacity="0.9"/>
+        <circle cx="116" cy="26" r="0.9" fill="#c8a96e" opacity="0.8"/>
+        <circle cx="119" cy="29" r="1.1" fill="#c8a96e" opacity="0.9"/>
+        <circle cx="113" cy="31" r="0.8" fill="#c8a96e" opacity="0.7"/>
+        <circle cx="117" cy="32" r="1.0" fill="#c8a96e" opacity="0.8"/>
+        <line x1="125" y1="40" x2="132" y2="47" stroke="#c8a96e" stroke-width="1.5" stroke-linecap="round" opacity="0.6"/>
+        <!-- Label -->
+        <text x="90" y="72" text-anchor="middle" font-family="serif" font-size="8" fill="#7a7870" letter-spacing="2">SKIN · PORES · HAIR</text>
+      </svg>
+    </div>
+    <div class="card-body">
+      <span class="card-tag">Natural · Detail</span>
+      <div class="card-title">Natural Skin Photorealistic</div>
+      <div class="prompt-text" id="p1">Make the image as photorealistic as possible especially the skin's pores and natural lines or wrinkles for a natural look, hair follicles and strands individually visible to naked eye but without altering the facial features of the couple at all.</div>
+      <button class="copy-btn" onclick="copyPrompt('p1', this)">
+        <svg class="copy-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+        Copy Prompt
+      </button>
+    </div>
+  </div>
+
+  <!-- Card 2: Gemini -->
+  <div class="card">
+    <div class="card-visual">
+      <svg width="180" height="90" viewBox="0 0 180 90" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <!-- Phone outline -->
+        <rect x="62" y="8" width="56" height="74" rx="8" fill="#111118" stroke="#2e2e40" stroke-width="1.5"/>
+        <rect x="66" y="14" width="48" height="56" rx="4" fill="#0d0d14"/>
+        <!-- Photo on screen: soft lighting -->
+        <rect x="66" y="14" width="48" height="56" rx="4" fill="url(#phoneGrad)"/>
+        <defs>
+          <radialGradient id="phoneGrad" cx="40%" cy="30%" r="70%">
+            <stop offset="0%" stop-color="#2a2a1a" stop-opacity="1"/>
+            <stop offset="100%" stop-color="#0d0d14" stop-opacity="1"/>
+          </radialGradient>
+        </defs>
+        <!-- Silhouette on phone -->
+        <ellipse cx="90" cy="34" rx="10" ry="11" fill="#c8a96e" opacity="0.2"/>
+        <rect x="80" y="44" width="20" height="18" rx="4" fill="#c8a96e" opacity="0.15"/>
+        <!-- Grain dots scattered -->
+        <circle cx="70" cy="20" r="0.5" fill="#fff" opacity="0.15"/>
+        <circle cx="75" cy="16" r="0.4" fill="#fff" opacity="0.1"/>
+        <circle cx="108" cy="22" r="0.5" fill="#fff" opacity="0.12"/>
+        <circle cx="103" cy="18" r="0.4" fill="#fff" opacity="0.1"/>
+        <circle cx="72" cy="58" r="0.5" fill="#fff" opacity="0.1"/>
+        <circle cx="110" cy="62" r="0.4" fill="#fff" opacity="0.12"/>
+        <!-- Phone home bar -->
+        <rect x="82" y="80" width="16" height="2" rx="1" fill="#2e2e40"/>
+        <!-- Camera label -->
+        <text x="90" y="85" text-anchor="middle" font-family="serif" font-size="7" fill="#7a7870" letter-spacing="2">IPHONE · RAW</text>
+      </svg>
+    </div>
+    <div class="card-body">
+      <span class="card-tag">Gemini · Amateur Look</span>
+      <div class="card-title">Gemini Photorealistic Prompt</div>
+      <div class="prompt-text" id="p2">Remix the uploaded image as a raw, straight-from-camera iPhone photo (no edits). Photorealistic but deliberately amateur: soft even lighting, natural muted colors, realistic skin with natural imperfections, low contrast, mild grain, slight chromatic aberration, looks like my friend just took it with their phone in real life. Do not add any glow, sharpening, or color boost.</div>
+      <button class="copy-btn" onclick="copyPrompt('p2', this)">
+        <svg class="copy-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+        Copy Prompt
+      </button>
+    </div>
+  </div>
+
+  <!-- Card 3: Copilot -->
+  <div class="card">
+    <div class="card-visual">
+      <svg width="180" height="90" viewBox="0 0 180 90" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <!-- Filter bars visual -->
+        <rect x="30" y="30" width="120" height="32" rx="6" fill="#111118" stroke="#2e2e40" stroke-width="1"/>
+        <!-- Contrast bar -->
+        <text x="36" y="42" font-family="sans-serif" font-size="6" fill="#5a5850" letter-spacing="1">CONTRAST</text>
+        <rect x="36" y="44" width="80" height="3" rx="1.5" fill="#1e1e28"/>
+        <rect x="36" y="44" width="32" height="3" rx="1.5" fill="#c8a96e" opacity="0.6"/>
+        <circle cx="68" cy="45.5" r="3" fill="#c8a96e"/>
+        <!-- Grain bar -->
+        <text x="36" y="54" font-family="sans-serif" font-size="6" fill="#5a5850" letter-spacing="1">GRAIN</text>
+        <rect x="36" y="56" width="80" height="3" rx="1.5" fill="#1e1e28"/>
+        <rect x="36" y="56" width="20" height="3" rx="1.5" fill="#c8a96e" opacity="0.6"/>
+        <circle cx="56" cy="57.5" r="3" fill="#c8a96e"/>
+        <!-- Photo icons left and right -->
+        <rect x="14" y="28" width="12" height="10" rx="2" fill="#1a1a24" stroke="#2e2e40" stroke-width="0.8"/>
+        <circle cx="20" cy="33" r="3" fill="#c8a96e" opacity="0.3"/>
+        <rect x="154" y="28" width="12" height="10" rx="2" fill="#1a1a24" stroke="#2e2e40" stroke-width="0.8"/>
+        <circle cx="160" cy="33" r="3" fill="#c8a96e" opacity="0.6"/>
+        <!-- Arrow -->
+        <line x1="28" y1="33" x2="30" y2="33" stroke="#c8a96e" stroke-width="0.8" opacity="0.5"/>
+        <line x1="152" y1="33" x2="154" y2="33" stroke="#c8a96e" stroke-width="0.8" opacity="0.5"/>
+        <text x="90" y="20" text-anchor="middle" font-family="serif" font-size="7.5" fill="#c8a96e" opacity="0.7" letter-spacing="1">SMARTPHONE FILTER</text>
+      </svg>
+    </div>
+    <div class="card-body">
+      <span class="card-tag">Copilot · Natural Filter</span>
+      <div class="card-title">Copilot Photorealistic Prompt</div>
+      <div class="prompt-text" id="p3">Apply a natural smartphone camera filter to the uploaded photo: soft even lighting, gentle contrast, realistic muted colors like an unedited iPhone JPEG, add slight natural grain and minor lens softness, keep everything exactly as-is otherwise. The skin's pores and natural lines or wrinkles for a natural look, hair follicles and strands individually visible to naked eye.</div>
+      <button class="copy-btn" onclick="copyPrompt('p3', this)">
+        <svg class="copy-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+        Copy Prompt
+      </button>
+    </div>
+  </div>
+
+  <!-- Card 4: Induce person -->
+  <div class="card">
+    <div class="card-visual">
+      <svg width="180" height="90" viewBox="0 0 180 90" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <!-- Source image box -->
+        <rect x="12" y="20" width="40" height="50" rx="5" fill="#111118" stroke="#2e2e40" stroke-width="1.2"/>
+        <ellipse cx="32" cy="36" rx="8" ry="9" fill="#c8a96e" opacity="0.2"/>
+        <rect x="22" y="47" width="20" height="16" rx="3" fill="#c8a96e" opacity="0.15"/>
+        <!-- Arrow -->
+        <path d="M56 45 L70 45" stroke="#c8a96e" stroke-width="1.2" stroke-dasharray="3 2" marker-end="url(#arrow1)"/>
+        <defs>
+          <marker id="arrow1" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
+            <path d="M0,0 L6,3 L0,6 Z" fill="#c8a96e"/>
+          </marker>
+        </defs>
+        <!-- Destination image box (bigger) -->
+        <rect x="74" y="10" width="94" height="70" rx="5" fill="#111118" stroke="#c8a96e" stroke-width="1.2" stroke-dasharray="4 2" opacity="0.7"/>
+        <!-- 4 girls silhouettes -->
+        <ellipse cx="90" cy="30" rx="7" ry="8" fill="#c8a96e" opacity="0.18"/>
+        <rect x="83" y="39" width="14" height="20" rx="3" fill="#c8a96e" opacity="0.12"/>
+        <ellipse cx="111" cy="30" rx="7" ry="8" fill="#c8a96e" opacity="0.18"/>
+        <rect x="104" y="39" width="14" height="20" rx="3" fill="#c8a96e" opacity="0.12"/>
+        <ellipse cx="132" cy="30" rx="7" ry="8" fill="#c8a96e" opacity="0.18"/>
+        <rect x="125" y="39" width="14" height="20" rx="3" fill="#c8a96e" opacity="0.12"/>
+        <ellipse cx="153" cy="30" rx="7" ry="8" fill="#c8a96e" opacity="0.18"/>
+        <rect x="146" y="39" width="14" height="20" rx="3" fill="#c8a96e" opacity="0.12"/>
+        <!-- Inserted person highlight -->
+        <rect x="83" y="55" width="14" height="22" rx="3" fill="#c8a96e" opacity="0.25" stroke="#c8a96e" stroke-width="0.8"/>
+        <text x="121" y="82" text-anchor="middle" font-family="serif" font-size="7" fill="#7a7870" letter-spacing="1.5">PERSON INDUCTION</text>
+      </svg>
+    </div>
+    <div class="card-body">
+      <span class="card-tag">Induction · Group Photo</span>
+      <div class="card-title">Induce a Person Into an Image</div>
+      <div class="prompt-text" id="p4">Attached is the image similar to the one above. The difference is instead of the guy sitting in front there is an extra girl in the image. I want the guy in the uploaded image to be induced in the above image — for example he should be inducted in the image above same as he is and he is sitting in front of 4 different girls.</div>
+      <button class="copy-btn" onclick="copyPrompt('p4', this)">
+        <svg class="copy-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+        Copy Prompt
+      </button>
+    </div>
+  </div>
+
+</div>
+
+<!-- ══════════ SECTION 2 ══════════ -->
+<div class="section-label">Face & Outfit Swapping</div>
+<div class="grid">
+
+  <!-- Card 5: Face Swap -->
+  <div class="card">
+    <div class="card-visual">
+      <svg width="180" height="90" viewBox="0 0 180 90" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <!-- Face 1 -->
+        <circle cx="58" cy="40" r="24" fill="#111118" stroke="#2e2e40" stroke-width="1.2"/>
+        <ellipse cx="58" cy="36" rx="12" ry="13" fill="#c8a96e" opacity="0.18"/>
+        <circle cx="53" cy="33" r="2.5" fill="#2a2a34"/>
+        <circle cx="63" cy="33" r="2.5" fill="#2a2a34"/>
+        <path d="M52 41 Q58 45 64 41" stroke="#c8a96e" stroke-width="1.2" stroke-linecap="round" fill="none" opacity="0.5"/>
+        <!-- Swap arrows -->
+        <path d="M86 35 L94 35" stroke="#c8a96e" stroke-width="1.2"/>
+        <path d="M91 32 L94 35 L91 38" stroke="#c8a96e" stroke-width="1.2" stroke-linejoin="round" fill="none"/>
+        <path d="M94 45 L86 45" stroke="#c8a96e" stroke-width="1.2"/>
+        <path d="M89 42 L86 45 L89 48" stroke="#c8a96e" stroke-width="1.2" stroke-linejoin="round" fill="none"/>
+        <!-- Face 2 -->
+        <circle cx="122" cy="40" r="24" fill="#111118" stroke="#2e2e40" stroke-width="1.2"/>
+        <ellipse cx="122" cy="36" rx="12" ry="13" fill="#c8a96e" opacity="0.18"/>
+        <circle cx="117" cy="33" r="2.5" fill="#2a2a34"/>
+        <circle cx="127" cy="33" r="2.5" fill="#2a2a34"/>
+        <path d="M116 41 Q122 44 128 41" stroke="#c8a96e" stroke-width="1.2" stroke-linecap="round" fill="none" opacity="0.4"/>
+        <!-- Small highlight on face 1 showing swapped -->
+        <circle cx="58" cy="40" r="24" fill="none" stroke="#c8a96e" stroke-width="0.8" stroke-dasharray="3 3" opacity="0.4"/>
+        <text x="90" y="78" text-anchor="middle" font-family="serif" font-size="7.5" fill="#7a7870" letter-spacing="2">FACE SWAP</text>
+      </svg>
+    </div>
+    <div class="card-body">
+      <span class="card-tag">Face · Seamless Swap</span>
+      <div class="card-title">Replace Guy — Face Swap</div>
+      <div class="prompt-text" id="p5">Replace the guy in the first image sitting down on the floor wearing black shalwar qameez waistcoat with a girl gazing at him — replace that guy with the guy in the 2nd uploaded image, you can leave the attire the same.
+
+Swap the face of the first image guy with the face of the 2nd uploaded image guy seamlessly.</div>
+      <button class="copy-btn" onclick="copyPrompt('p5', this)">
+        <svg class="copy-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+        Copy Prompt
+      </button>
+    </div>
+  </div>
+
+  <!-- Card 6: Outfit Transfer -->
+  <div class="card">
+    <div class="card-visual">
+      <svg width="180" height="90" viewBox="0 0 180 90" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <!-- Body silhouette 1 (plain) -->
+        <ellipse cx="55" cy="30" rx="9" ry="10" fill="#1a1a24" stroke="#2e2e40" stroke-width="1"/>
+        <rect x="43" y="42" width="24" height="30" rx="5" fill="#1a1a24" stroke="#2e2e40" stroke-width="1"/>
+        <!-- Outfit texture lines on left figure -->
+        <line x1="46" y1="48" x2="64" y2="48" stroke="#2e2e40" stroke-width="0.6"/>
+        <line x1="46" y1="52" x2="64" y2="52" stroke="#2e2e40" stroke-width="0.6"/>
+        <line x1="46" y1="56" x2="64" y2="56" stroke="#2e2e40" stroke-width="0.6"/>
+        <!-- Outfit source (right) has pattern -->
+        <ellipse cx="125" cy="30" rx="9" ry="10" fill="#1a1a24" stroke="#2e2e40" stroke-width="1"/>
+        <rect x="113" y="42" width="24" height="30" rx="5" fill="#1a1a24" stroke="#c8a96e" stroke-width="1" opacity="0.6"/>
+        <!-- Fabric pattern dots -->
+        <circle cx="117" cy="48" r="1.2" fill="#c8a96e" opacity="0.5"/>
+        <circle cx="121" cy="48" r="1.2" fill="#c8a96e" opacity="0.5"/>
+        <circle cx="125" cy="48" r="1.2" fill="#c8a96e" opacity="0.5"/>
+        <circle cx="129" cy="48" r="1.2" fill="#c8a96e" opacity="0.5"/>
+        <circle cx="133" cy="48" r="1.2" fill="#c8a96e" opacity="0.5"/>
+        <circle cx="119" cy="54" r="1.2" fill="#c8a96e" opacity="0.4"/>
+        <circle cx="123" cy="54" r="1.2" fill="#c8a96e" opacity="0.4"/>
+        <circle cx="127" cy="54" r="1.2" fill="#c8a96e" opacity="0.4"/>
+        <circle cx="131" cy="54" r="1.2" fill="#c8a96e" opacity="0.4"/>
+        <!-- Transfer arrow -->
+        <path d="M90 50 L100 50" stroke="#c8a96e" stroke-width="1.5" stroke-dasharray="3 2"/>
+        <path d="M97 47 L100 50 L97 53" fill="none" stroke="#c8a96e" stroke-width="1.5" stroke-linejoin="round"/>
+        <text x="90" y="85" text-anchor="middle" font-family="serif" font-size="7.5" fill="#7a7870" letter-spacing="2">OUTFIT TRANSFER</text>
+      </svg>
+    </div>
+    <div class="card-body">
+      <span class="card-tag">Outfit · Virtual Try-On</span>
+      <div class="card-title">Outfit Transfer Prompt</div>
+      <div class="prompt-text" id="p6">Perform outfit transfer: take the exact clothing, including fabric texture, patterns, fit, and details from the second image and apply it perfectly to the person in the first image. Maintain original pose, face, hair, skin tone, lighting, background. Highly realistic, no distortions, professional virtual clothing try-on.</div>
+      <button class="copy-btn" onclick="copyPrompt('p6', this)">
+        <svg class="copy-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+        Copy Prompt
+      </button>
+    </div>
+  </div>
+
+  <!-- Card 7: Attire Swap + Background -->
+  <div class="card">
+    <div class="card-visual">
+      <svg width="180" height="90" viewBox="0 0 180 90" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <!-- Gallery wall background -->
+        <rect x="10" y="8" width="160" height="74" rx="6" fill="#0d0d14" stroke="#1e1e28" stroke-width="1"/>
+        <!-- Framed pictures on wall -->
+        <rect x="18" y="16" width="20" height="26" rx="2" fill="#111118" stroke="#2e2e40" stroke-width="0.8"/>
+        <rect x="20" y="18" width="16" height="22" rx="1" fill="#1a1a20"/>
+        <rect x="44" y="12" width="28" height="18" rx="2" fill="#111118" stroke="#2e2e40" stroke-width="0.8"/>
+        <rect x="46" y="14" width="24" height="14" rx="1" fill="#1a1a20"/>
+        <rect x="78" y="14" width="16" height="20" rx="2" fill="#111118" stroke="#2e2e40" stroke-width="0.8"/>
+        <rect x="144" y="16" width="20" height="26" rx="2" fill="#111118" stroke="#2e2e40" stroke-width="0.8"/>
+        <rect x="146" y="18" width="16" height="22" rx="1" fill="#1a1a20"/>
+        <!-- Person with highlighted outfit (center) -->
+        <ellipse cx="108" cy="34" rx="10" ry="11" fill="#c8a96e" opacity="0.25"/>
+        <rect x="95" y="47" width="26" height="30" rx="5" fill="#c8a96e" opacity="0.2" stroke="#c8a96e" stroke-width="1" stroke-dasharray="3 2"/>
+        <!-- Outfit lock icon -->
+        <rect x="105" y="52" width="8" height="7" rx="1" fill="#c8a96e" opacity="0.7"/>
+        <path d="M106.5 52 Q106.5 49 109 49 Q111.5 49 111.5 52" stroke="#c8a96e" stroke-width="0.9" fill="none" opacity="0.7"/>
+        <text x="90" y="85" text-anchor="middle" font-family="serif" font-size="7.5" fill="#7a7870" letter-spacing="1">ATTIRE SWAP · BG CHANGE</text>
+      </svg>
+    </div>
+    <div class="card-body">
+      <span class="card-tag">Attire + Background</span>
+      <div class="card-title">Attire Swap with Background Change</div>
+      <div class="prompt-text" id="p7">Lock exact face identity, skin texture, pores, expression, hair, pose, body proportions 100% from image 1 — no changes to head, face, or body. Transfer ONLY the outfit from image 2 realistically: exact fit, fabric, details, draping. Set background to photorealistic photo wall / gallery wall with framed pictures for strong contrast and stylish showcase of the new outfit. Ultra-photorealistic, natural DSLR lighting, seamless, no artifacts, real photo quality.</div>
+      <button class="copy-btn" onclick="copyPrompt('p7', this)">
+        <svg class="copy-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+        Copy Prompt
+      </button>
+    </div>
+  </div>
+
+  <!-- Card 8: Resize Head -->
+  <div class="card">
+    <div class="card-visual">
+      <svg width="180" height="90" viewBox="0 0 180 90" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <!-- Before: big head -->
+        <rect x="20" y="5" width="55" height="80" rx="6" fill="#111118" stroke="#2e2e40" stroke-width="1"/>
+        <ellipse cx="47" cy="30" rx="19" ry="21" fill="#c8a96e" opacity="0.2" stroke="#ff6b6b" stroke-width="1" stroke-dasharray="3 2"/>
+        <rect x="34" y="52" width="26" height="26" rx="4" fill="#c8a96e" opacity="0.13"/>
+        <text x="47" y="87" text-anchor="middle" font-family="sans-serif" font-size="6" fill="#ff6b6b" opacity="0.7">BEFORE</text>
+        <!-- Arrow -->
+        <path d="M79 42 L101 42" stroke="#c8a96e" stroke-width="1.2" stroke-dasharray="3 2"/>
+        <path d="M98 39 L101 42 L98 45" fill="none" stroke="#c8a96e" stroke-width="1.2" stroke-linejoin="round"/>
+        <!-- After: proportional -->
+        <rect x="105" y="5" width="55" height="80" rx="6" fill="#111118" stroke="#2e2e40" stroke-width="1"/>
+        <ellipse cx="132" cy="33" rx="13" ry="14" fill="#c8a96e" opacity="0.2" stroke="#5aad8a" stroke-width="1"/>
+        <rect x="119" y="49" width="26" height="30" rx="4" fill="#c8a96e" opacity="0.13"/>
+        <text x="132" y="87" text-anchor="middle" font-family="sans-serif" font-size="6" fill="#5aad8a" opacity="0.8">AFTER</text>
+        <!-- resize handles -->
+        <line x1="118" y1="21" x2="114" y2="17" stroke="#5aad8a" stroke-width="0.8" opacity="0.6"/>
+        <line x1="146" y1="21" x2="150" y2="17" stroke="#5aad8a" stroke-width="0.8" opacity="0.6"/>
+        <line x1="118" y1="45" x2="114" y2="49" stroke="#5aad8a" stroke-width="0.8" opacity="0.6"/>
+        <line x1="146" y1="45" x2="150" y2="49" stroke="#5aad8a" stroke-width="0.8" opacity="0.6"/>
+      </svg>
+    </div>
+    <div class="card-body">
+      <span class="card-tag">Resize · Proportions</span>
+      <div class="card-title">Resize Head to Normal Size</div>
+      <div class="prompt-text" id="p8">Resize and scale down the [person's description, e.g. groom / man on the left with the mustache and turban]'s head and face to be realistically smaller and naturally proportional to his body and the [other person's description, e.g. bride / woman on the right]'s head size. The head currently looks abnormally large. Preserve every single detail of the facial features, expression, smile, eyes, skin texture, mustache, lighting, shadows, and [any specific items like turban] exactly as they are. Do not change the pose, clothing, hands, background, or any other part of the image at all. Keep the overall style, lighting, and quality identical.</div>
+      <button class="copy-btn" onclick="copyPrompt('p8', this)">
+        <svg class="copy-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+        Copy Prompt
+      </button>
+    </div>
+  </div>
+
+</div>
+
+<!-- ══════════ SECTION 3 ══════════ -->
+<div class="section-label">Group Replacement</div>
+<div class="grid">
+
+  <!-- Card 9: Replace Multiple Females -->
+  <div class="card">
+    <div class="card-visual">
+      <svg width="180" height="90" viewBox="0 0 180 90" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <!-- 3 female silhouettes + 1 guy kept -->
+        <!-- Guy (kept, highlighted) -->
+        <ellipse cx="28" cy="32" rx="10" ry="11" fill="#c8a96e" opacity="0.3" stroke="#c8a96e" stroke-width="1"/>
+        <rect x="16" y="45" width="24" height="34" rx="5" fill="#c8a96e" opacity="0.2" stroke="#c8a96e" stroke-width="0.8"/>
+        <text x="28" y="84" text-anchor="middle" font-family="sans-serif" font-size="5.5" fill="#c8a96e" opacity="0.8">KEEP</text>
+        <!-- Female 1 -->
+        <ellipse cx="68" cy="30" rx="9" ry="10" fill="#1a1a24" stroke="#2e2e40" stroke-width="1"/>
+        <rect x="57" y="42" width="22" height="30" rx="4" fill="#1a1a24" stroke="#2e2e40" stroke-width="0.8"/>
+        <!-- wavy hair -->
+        <path d="M59 24 Q64 18 68 22 Q72 18 77 24" stroke="#c8a96e" stroke-width="0.8" fill="none" opacity="0.5"/>
+        <!-- Female 2 -->
+        <ellipse cx="108" cy="30" rx="9" ry="10" fill="#1a1a24" stroke="#2e2e40" stroke-width="1"/>
+        <rect x="97" y="42" width="22" height="30" rx="4" fill="#1a1a24" stroke="#2e2e40" stroke-width="0.8"/>
+        <path d="M99 24 Q104 16 108 21 Q112 16 117 24" stroke="#c8a96e" stroke-width="0.8" fill="none" opacity="0.5"/>
+        <!-- Female 3 -->
+        <ellipse cx="148" cy="30" rx="9" ry="10" fill="#1a1a24" stroke="#2e2e40" stroke-width="1"/>
+        <rect x="137" y="42" width="22" height="30" rx="4" fill="#1a1a24" stroke="#2e2e40" stroke-width="0.8"/>
+        <path d="M139 24 Q144 17 148 21 Q152 17 157 24" stroke="#c8a96e" stroke-width="0.8" fill="none" opacity="0.5"/>
+        <!-- Age labels -->
+        <text x="68" y="78" text-anchor="middle" font-family="sans-serif" font-size="5.5" fill="#7a7870">CUTE·18</text>
+        <text x="108" y="78" text-anchor="middle" font-family="sans-serif" font-size="5.5" fill="#7a7870">GORGEOUS·19</text>
+        <text x="148" y="78" text-anchor="middle" font-family="sans-serif" font-size="5.5" fill="#7a7870">ADORABLE·20</text>
+      </svg>
+    </div>
+    <div class="card-body">
+      <span class="card-tag">Group · Pakistani Women</span>
+      <div class="card-title">Replace Multiple Females in Image</div>
+      <div class="prompt-text" id="p9">Replace the women with three realistic Pakistani women. Each should have a different face, natural features, and no glam makeup or filters. Make sure they don't look like clones or AI dolls. Keep me in the image and make me look natural.
+
+Age diversity: Make them different ages — young, 20, 19, 18 respectively.
+
+Skin tone: Give them different skin tones typical of Pakistani women but mostly fair skinned.
+
+Hairstyle: Different hairstyles for each.
+
+Facial Beauty:
+1. One should have a cute look — rounder face, gentle smile, slightly playful eyes.
+2. One should be gorgeous — defined cheekbones, graceful expression, elegant posture.
+3. One should be adorable — warm eyes, subtle dimples or soft contours, inviting presence.
+
+Natural beauty only: No glam makeup, filters, or exaggerated enhancements. Just clean skin, expressive eyes, and real textures. Avoid AI-style perfection — each face should feel like a real person.</div>
+      <button class="copy-btn" onclick="copyPrompt('p9', this)">
+        <svg class="copy-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+        Copy Prompt
+      </button>
+    </div>
+  </div>
+
+</div>
+
+<div class="spacer"></div>
+
+<script>
+function copyPrompt(id, btn) {
+  const text = document.getElementById(id).innerText;
+  navigator.clipboard.writeText(text).then(() => {
+    btn.classList.add('copied');
+    btn.innerHTML = `<svg class="copy-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg> Copied!`;
+    setTimeout(() => {
+      btn.classList.remove('copied');
+      btn.innerHTML = `<svg class="copy-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg> Copy Prompt`;
+    }, 2000);
+  }).catch(() => {
+    // Fallback for older browsers
+    const range = document.createRange();
+    range.selectNode(document.getElementById(id));
+    window.getSelection().removeAllRanges();
+    window.getSelection().addRange(range);
+    document.execCommand('copy');
+    window.getSelection().removeAllRanges();
+    btn.classList.add('copied');
+    btn.innerHTML = `<svg class="copy-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg> Copied!`;
+    setTimeout(() => {
+      btn.classList.remove('copied');
+      btn.innerHTML = `<svg class="copy-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg> Copy Prompt`;
+    }, 2000);
+  });
+}
+</script>
+</body>
+</html>
